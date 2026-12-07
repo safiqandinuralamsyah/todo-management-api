@@ -18,11 +18,7 @@ const registerValidator = [
     .notEmpty()
     .withMessage("Kata sandi wajib diisi")
     .isLength({ min: 6 })
-    .withMessage("Kata sandi harus terdiri dari minimal 6 karakter"),
-  body("role")
-    .optional()
-    .isIn(["user", "admin"])
-    .withMessage("Role hanya diperbolehkan 'user' atau 'admin'")
+    .withMessage("Kata sandi harus terdiri dari minimal 6 karakter")
 ];
 
 const loginValidator = [

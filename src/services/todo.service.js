@@ -12,14 +12,17 @@ const createTodo = async ({
   category,
   user
 }) => {
-  const categoryFilter = { _id: category, archived: false };
-  if (user.role !== "admin") {
-    categoryFilter.owner = user._id;
-  }
+  let existingCategory = null;
+  if (category) {
+    const categoryFilter = { _id: category, archived: false };
+    if (user.role !== "admin") {
+      categoryFilter.owner = user._id;
+    }
 
-  const existingCategory = await Category.findOne(categoryFilter);
-  if (!existingCategory) {
-    throw new AppError("Kategori yang dipilih tidak valid, telah dihapus, atau bukan milik Anda", 404);
+    existingCategory = await Category.findOne(categoryFilter);
+    if (!existingCategory) {
+      throw new AppError("Kategori yang dipilih tidak valid, telah dihapus, atau bukan milik Anda", 404);
+    }
   }
 
   const newTodo = await Todo.create({
@@ -28,7 +31,7 @@ const createTodo = async ({
     completed: completed !== undefined ? completed : false,
     priority: priority || "medium",
     dueDate: dueDate ? new Date(dueDate) : null,
-    category: existingCategory._id,
+    category: existingCategory ? existingCategory._id : null,
     owner: user._id,
     created_by: user._id,
     updated_by: user._id,
@@ -38,13 +41,13 @@ const createTodo = async ({
   await logActivity({
     action: "CREATE_TODO",
     todoId: newTodo._id,
-    categoryId: existingCategory._id,
+    categoryId: existingCategory ? existingCategory._id : null,
     userId: user._id,
     details: `Membuat tugas baru: "${newTodo.title}"`,
     metadata: {
       title: newTodo.title,
       priority: newTodo.priority,
-      category: existingCategory.name
+      category: existingCategory ? existingCategory.name : null
     }
   });
 
@@ -67,7 +70,12 @@ const getTodos = async ({ user, query }) => {
     filter.owner = query.owner;
   }
 
-  if (query.completed !== undefined) {
+  if (query.status !== undefined) {
+    if (!["pending", "completed"].includes(query.status)) {
+      throw new AppError("Filter status tidak valid", 422);
+    }
+    filter.completed = query.status === "completed";
+  } else if (query.completed !== undefined) {
     filter.completed = query.completed === "true";
   }
 
@@ -84,9 +92,26 @@ const getTodos = async ({ user, query }) => {
     filter.$or = [{ title: searchRegex }, { description: searchRegex }];
   }
 
-  const sortBy = query.sortBy || "created_at";
-  const order = query.order === "asc" ? 1 : -1;
-  const sortOptions = { [sortBy]: order };
+  const allowedSortFields = ["title", "created_at", "updated_at", "dueDate", "priority"];
+  let sortField = query.sortBy || "created_at";
+  let order = query.order === "asc" ? 1 : -1;
+
+  if (query.sort) {
+    const rawSort = String(query.sort).trim();
+    if (rawSort.startsWith("-")) {
+      sortField = rawSort.slice(1);
+      order = -1;
+    } else {
+      sortField = rawSort;
+      order = query.order === "desc" ? -1 : 1;
+    }
+  }
+
+  if (!allowedSortFields.includes(sortField)) {
+    throw new AppError("Kolom sorting tidak valid", 422);
+  }
+
+  const sortOptions = { [sortField]: order };
 
   const [todos, totalItems] = await Promise.all([
     Todo.find(filter)
@@ -130,6 +155,18 @@ const getTodoById = async ({ id, user }) => {
 };
 
 const updateTodo = async ({ id, updateData, user }) => {
+  const updates = {};
+  const allowedFields = ["title", "description", "completed", "priority", "dueDate", "category"];
+  for (const field of allowedFields) {
+    if (updateData[field] !== undefined) {
+      updates[field] = updateData[field];
+    }
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new AppError("Minimal satu field harus diubah", 422);
+  }
+
   const filter = { _id: id, archived: false };
   if (user.role !== "admin") {
     filter.owner = user._id;
@@ -140,24 +177,28 @@ const updateTodo = async ({ id, updateData, user }) => {
     throw new AppError("Tugas tidak ditemukan atau Anda tidak memiliki akses untuk memperbarui", 404);
   }
 
-  if (updateData.category) {
-    const categoryFilter = { _id: updateData.category, archived: false };
-    if (user.role !== "admin") {
-      categoryFilter.owner = user._id;
+  if (updates.category !== undefined) {
+    if (updates.category === null || updates.category === "") {
+      todo.category = null;
+    } else {
+      const categoryFilter = { _id: updates.category, archived: false };
+      if (user.role !== "admin") {
+        categoryFilter.owner = user._id;
+      }
+      const categoryExists = await Category.findOne(categoryFilter);
+      if (!categoryExists) {
+        throw new AppError("Kategori baru tidak ditemukan atau bukan milik Anda", 404);
+      }
+      todo.category = updates.category;
     }
-    const categoryExists = await Category.findOne(categoryFilter);
-    if (!categoryExists) {
-      throw new AppError("Kategori baru tidak ditemukan atau bukan milik Anda", 404);
-    }
-    todo.category = updateData.category;
   }
 
-  if (updateData.title !== undefined) todo.title = updateData.title;
-  if (updateData.description !== undefined) todo.description = updateData.description;
-  if (updateData.completed !== undefined) todo.completed = updateData.completed;
-  if (updateData.priority !== undefined) todo.priority = updateData.priority;
-  if (updateData.dueDate !== undefined) {
-    todo.dueDate = updateData.dueDate ? new Date(updateData.dueDate) : null;
+  if (updates.title !== undefined) todo.title = updates.title;
+  if (updates.description !== undefined) todo.description = updates.description;
+  if (updates.completed !== undefined) todo.completed = updates.completed;
+  if (updates.priority !== undefined) todo.priority = updates.priority;
+  if (updates.dueDate !== undefined) {
+    todo.dueDate = updates.dueDate ? new Date(updates.dueDate) : null;
   }
 
   todo.updated_by = user._id;
@@ -169,7 +210,7 @@ const updateTodo = async ({ id, updateData, user }) => {
     categoryId: todo.category,
     userId: user._id,
     details: `Memperbarui tugas: "${todo.title}"`,
-    metadata: updateData
+    metadata: updates
   });
 
   return todo.populate([

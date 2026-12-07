@@ -26,19 +26,7 @@ router.use(protect);
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             required:
- *               - name
- *             properties:
- *               name:
- *                 type: string
- *                 example: Pekerjaan & Proyek Kantor
- *               description:
- *                 type: string
- *                 example: Daftar tugas operasional dan target deadline kantor
- *               color:
- *                 type: string
- *                 example: "#3B82F6"
+ *             $ref: '#/components/schemas/CreateCategoryInput'
  *     responses:
  *       201:
  *         description: Kategori berhasil dibuat
@@ -98,19 +86,14 @@ router
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
- *               color:
- *                 type: string
+ *             $ref: '#/components/schemas/UpdateCategoryInput'
  *     responses:
  *       200:
  *         description: Kategori berhasil diperbarui
  *       404:
  *         description: Kategori tidak ditemukan
+ *       422:
+ *         description: Validasi gagal atau body kosong
  *   delete:
  *     tags:
  *       - Categories

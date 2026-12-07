@@ -33,7 +33,7 @@ const todoSchema = new mongoose.Schema(
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
-      required: [true, "Kategori tugas (category) wajib disertakan"]
+      default: null
     },
     owner: {
       type: mongoose.Schema.Types.ObjectId,

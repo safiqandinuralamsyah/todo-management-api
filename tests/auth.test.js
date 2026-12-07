@@ -26,6 +26,23 @@ describe("Auth Endpoints (/api/auth)", () => {
       expect(userInDb.archived).toBe(false);
     });
 
+    it("harus mengabaikan field role admin pada register dan selalu menetapkan role user (anti privilege escalation)", async () => {
+      const res = await request(app)
+        .post("/api/auth/register")
+        .send({
+          name: "Calon Penyusup",
+          email: "hacker@todoapp.id",
+          password: "Password123!",
+          role: "admin"
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.user.role).toBe("user");
+
+      const userInDb = await User.findOne({ email: "hacker@todoapp.id" });
+      expect(userInDb.role).toBe("user");
+    });
+
     it("harus mengembalikan status 409 jika email sudah terdaftar", async () => {
       await request(app)
         .post("/api/auth/register")
@@ -142,6 +159,39 @@ describe("Auth Endpoints (/api/auth)", () => {
 
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
+    });
+  });
+
+  describe("GET /api/auth/me", () => {
+    it("harus mengembalikan profil pengguna yang sedang login dengan status 200", async () => {
+      const registerRes = await request(app)
+        .post("/api/auth/register")
+        .send({
+          name: "Profil User",
+          email: "profil@todoapp.id",
+          password: "SecurePassword123!"
+        });
+
+      const token = registerRes.body.data.accessToken;
+
+      const res = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toHaveProperty("email", "profil@todoapp.id");
+      expect(res.body.data).not.toHaveProperty("password");
+    });
+
+    it("harus menolak token rusak dengan status 401 tanpa membocorkan stack trace", async () => {
+      const res = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", "Bearer token_rusak_invalid");
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(res.body).not.toHaveProperty("stack");
     });
   });
 });

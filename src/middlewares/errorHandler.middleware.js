@@ -59,8 +59,12 @@ const errorHandler = (err, req, res, next) => {
     responseBody.errors = errors;
   }
 
-  if (process.env.NODE_ENV === "development" && !err.isOperational) {
-    responseBody.stack = err.stack;
+  if (statusCode >= 500 && process.env.NODE_ENV !== "test") {
+    console.error("[Server Error]", {
+      name: err.name,
+      message: err.message,
+      stack: err.stack
+    });
   }
 
   res.status(statusCode).json(responseBody);

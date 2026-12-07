@@ -28,8 +28,16 @@ app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
     message: "Todo List Management REST API Service is Running",
+    version: "1.0.0",
     documentation: "/api-docs",
-    environment: process.env.NODE_ENV || "development",
+    endpoints: {
+      auth: "/api/auth",
+      categories: "/api/categories",
+      todos: "/api/todos",
+      activityLogs: "/api/activity-logs",
+      stats: "/api/stats"
+    },
+    environment: process.env.NODE_ENV || (process.env.VERCEL ? "production" : "development"),
     timestamp: new Date().toISOString()
   });
 });

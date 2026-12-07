@@ -28,31 +28,7 @@ router.use(protect);
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             required:
- *               - title
- *               - category
- *             properties:
- *               title:
- *                 type: string
- *                 example: Menyusun Laporan Keuangan Q4
- *               description:
- *                 type: string
- *                 example: Rekapitulasi transaksi dan neraca rugi laba akhir tahun
- *               completed:
- *                 type: boolean
- *                 example: false
- *               priority:
- *                 type: string
- *                 enum: [low, medium, high]
- *                 example: high
- *               dueDate:
- *                 type: string
- *                 format: date-time
- *                 example: "2026-12-31T23:59:59.000Z"
- *               category:
- *                 type: string
- *                 example: 654e9bc2a02b1f8c12345678
+ *             $ref: '#/components/schemas/CreateTodoInput'
  *     responses:
  *       201:
  *         description: Tugas baru berhasil dibuat
@@ -76,6 +52,11 @@ router.use(protect);
  *           type: integer
  *           default: 10
  *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, completed]
+ *       - in: query
  *         name: completed
  *         schema:
  *           type: string
@@ -94,10 +75,15 @@ router.use(protect);
  *         schema:
  *           type: string
  *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [title, created_at, updated_at, dueDate, priority]
+ *       - in: query
  *         name: sortBy
  *         schema:
  *           type: string
- *           enum: [created_at, dueDate, title, priority]
+ *           enum: [title, created_at, updated_at, dueDate, priority]
  *       - in: query
  *         name: order
  *         schema:
@@ -166,27 +152,14 @@ router.delete("/admin/all", restrictTo("admin"), todoController.adminArchiveAll)
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               title:
- *                 type: string
- *               description:
- *                 type: string
- *               completed:
- *                 type: boolean
- *               priority:
- *                 type: string
- *                 enum: [low, medium, high]
- *               dueDate:
- *                 type: string
- *                 format: date-time
- *               category:
- *                 type: string
+ *             $ref: '#/components/schemas/UpdateTodoInput'
  *     responses:
  *       200:
  *         description: Tugas berhasil diperbarui
  *       404:
  *         description: Tugas tidak ditemukan
+ *       422:
+ *         description: Validasi gagal atau body kosong
  *   delete:
  *     tags:
  *       - Todos

@@ -2,13 +2,25 @@ const authService = require("../services/auth.service");
 const catchAsync = require("../utils/catchAsync");
 
 const register = catchAsync(async (req, res) => {
-  const { name, email, password, role } = req.body;
-  const result = await authService.register({ name, email, password, role });
+  const { name, email, password } = req.body;
+  const result = await authService.register({ name, email, password });
 
   res.status(201).json({
     success: true,
     message: "Pengguna baru berhasil didaftarkan",
     data: result
+  });
+});
+
+const getMe = catchAsync(async (req, res) => {
+  const userObj = req.user.toObject ? req.user.toObject() : { ...req.user };
+  delete userObj.password;
+  delete userObj.refreshToken;
+
+  res.status(200).json({
+    success: true,
+    message: "Berhasil mengambil profil pengguna",
+    data: userObj
   });
 });
 
@@ -37,5 +49,6 @@ const refresh = catchAsync(async (req, res) => {
 module.exports = {
   register,
   login,
-  refresh
+  refresh,
+  getMe
 };

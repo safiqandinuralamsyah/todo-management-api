@@ -24,10 +24,9 @@ const createTodoValidator = [
     .isISO8601()
     .withMessage("Format tanggal jatuh tempo (dueDate) harus berupa tanggal ISO8601 yang valid"),
   body("category")
-    .notEmpty()
-    .withMessage("Kategori tugas (category) wajib disertakan")
+    .optional({ values: "falsy" })
     .isMongoId()
-    .withMessage("ID kategori yang diberikan tidak valid")
+    .withMessage("ID kategori tidak valid")
 ];
 
 const updateTodoValidator = [
@@ -59,9 +58,9 @@ const updateTodoValidator = [
       throw new Error("Format tanggal jatuh tempo (dueDate) harus berupa tanggal ISO8601 yang valid");
     }),
   body("category")
-    .optional()
+    .optional({ values: "falsy" })
     .isMongoId()
-    .withMessage("ID kategori yang diberikan tidak valid")
+    .withMessage("ID kategori tidak valid")
 ];
 
 const todoIdValidator = [
@@ -83,6 +82,10 @@ const queryTodoValidator = [
     .optional()
     .isIn(["true", "false"])
     .withMessage("Parameter completed harus bernilai 'true' atau 'false'"),
+  query("status")
+    .optional()
+    .isIn(["pending", "completed"])
+    .withMessage("Filter status tidak valid"),
   query("priority")
     .optional()
     .isIn(["low", "medium", "high"])
@@ -93,8 +96,18 @@ const queryTodoValidator = [
     .withMessage("Parameter category harus berupa ID MongoDB yang valid"),
   query("sortBy")
     .optional()
-    .isIn(["created_at", "dueDate", "title", "priority"])
-    .withMessage("Parameter sortBy hanya mendukung 'created_at', 'dueDate', 'title', atau 'priority'"),
+    .isIn(["title", "created_at", "updated_at", "dueDate", "priority"])
+    .withMessage("Kolom sorting tidak valid"),
+  query("sort")
+    .optional()
+    .custom((value) => {
+      const allowed = ["title", "created_at", "updated_at", "dueDate", "priority"];
+      const field = String(value).trim().replace(/^-/, "");
+      if (!allowed.includes(field)) {
+        throw new Error("Kolom sorting tidak valid");
+      }
+      return true;
+    }),
   query("order")
     .optional()
     .isIn(["asc", "desc"])

@@ -1,5 +1,6 @@
 const request = require("supertest");
 const app = require("../src/app");
+const User = require("../src/models/user.model");
 const Category = require("../src/models/category.model");
 const Todo = require("../src/models/todo.model");
 
@@ -16,23 +17,26 @@ describe("Category Endpoints (/api/categories)", () => {
       .send({
         name: "User Biasa",
         email: "user.biasa@todoapp.id",
-        password: "Password123!",
-        role: "user"
+        password: "Password123!"
       });
     userToken = userRes.body.data.accessToken;
     userId = userRes.body.data.user._id;
 
-    // Registrasi Admin
-    const adminRes = await request(app)
-      .post("/api/auth/register")
+    // Buat Admin langsung di DB lalu login (register selalu menghasilkan role user)
+    await User.create({
+      name: "Admin User",
+      email: "admin.user@todoapp.id",
+      password: "Password123!",
+      role: "admin"
+    });
+    const adminLogin = await request(app)
+      .post("/api/auth/login")
       .send({
-        name: "Admin User",
         email: "admin.user@todoapp.id",
-        password: "Password123!",
-        role: "admin"
+        password: "Password123!"
       });
-    adminToken = adminRes.body.data.accessToken;
-    adminId = adminRes.body.data.user._id;
+    adminToken = adminLogin.body.data.accessToken;
+    adminId = adminLogin.body.data.user._id;
   });
 
   describe("POST /api/categories", () => {

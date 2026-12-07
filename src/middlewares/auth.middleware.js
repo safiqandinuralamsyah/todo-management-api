@@ -17,7 +17,19 @@ const protect = catchAsync(async (req, res, next) => {
     );
   }
 
-  const decoded = jwt.verify(token, process.env.JWT_SECRET);
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    if (err.name === "TokenExpiredError") {
+      return next(
+        new AppError("Sesi token autentikasi telah kedaluwarsa, silakan perbarui token", 401)
+      );
+    }
+    return next(
+      new AppError("Token autentikasi tidak valid atau telah dimodifikasi", 401)
+    );
+  }
 
   const currentUser = await User.findById(decoded.id);
   if (!currentUser) {

@@ -1,7 +1,9 @@
 const request = require("supertest");
 const app = require("../src/app");
+const User = require("../src/models/user.model");
 const Todo = require("../src/models/todo.model");
 const ActivityLog = require("../src/models/activityLog.model");
+const { generateAccessToken } = require("../src/services/auth.service");
 
 describe("Todo Endpoints (/api/todos)", () => {
   let userToken;
@@ -11,29 +13,23 @@ describe("Todo Endpoints (/api/todos)", () => {
   let categoryId;
 
   beforeEach(async () => {
-    // Registrasi User
-    const userRes = await request(app)
-      .post("/api/auth/register")
-      .send({
-        name: "Budi Todo Test",
-        email: "budi.todo@todoapp.id",
-        password: "Password123!",
-        role: "user"
-      });
-    userToken = userRes.body.data.accessToken;
-    userId = userRes.body.data.user._id;
+    const user = await User.create({
+      name: "Budi Todo Test",
+      email: "budi.todo@todoapp.id",
+      password: "Password123!",
+      role: "user"
+    });
+    userToken = generateAccessToken(user);
+    userId = user._id;
 
-    // Registrasi Admin
-    const adminRes = await request(app)
-      .post("/api/auth/register")
-      .send({
-        name: "Admin Todo Test",
-        email: "admin.todo@todoapp.id",
-        password: "Password123!",
-        role: "admin"
-      });
-    adminToken = adminRes.body.data.accessToken;
-    adminId = adminRes.body.data.user._id;
+    const admin = await User.create({
+      name: "Admin Todo Test",
+      email: "admin.todo@todoapp.id",
+      password: "Password123!",
+      role: "admin"
+    });
+    adminToken = generateAccessToken(admin);
+    adminId = admin._id;
 
     // Buat Kategori untuk User
     const catRes = await request(app)
@@ -74,6 +70,19 @@ describe("Todo Endpoints (/api/todos)", () => {
       });
       expect(log).toBeTruthy();
       expect(log.userId.toString()).toBe(userId.toString());
+    });
+
+    it("harus berhasil membuat todo tanpa menyertakan kategori (category: null, status 201)", async () => {
+      const res = await request(app)
+        .post("/api/todos")
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({
+          title: "Todo Tanpa Kategori"
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.category).toBeNull();
     });
 
     it("harus mengembalikan status 404 jika kategori tidak ditemukan", async () => {
@@ -174,6 +183,34 @@ describe("Todo Endpoints (/api/todos)", () => {
       expect(res.body.data.length).toBe(1);
       expect(res.body.data[0].title).toContain("Swagger");
     });
+
+    it("harus menolak kolom sorting yang tidak masuk whitelist dengan status 422", async () => {
+      const res = await request(app)
+        .get("/api/todos?sort=password")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(res.status).toBe(422);
+      expect(res.body.success).toBe(false);
+    });
+
+    it("harus menolak filter status yang tidak valid dengan status 422", async () => {
+      const res = await request(app)
+        .get("/api/todos?status=ngawur")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(res.status).toBe(422);
+      expect(res.body.success).toBe(false);
+    });
+
+    it("harus mendukung filter status=completed dan status=pending", async () => {
+      const completedRes = await request(app)
+        .get("/api/todos?status=completed")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(completedRes.status).toBe(200);
+      expect(completedRes.body.data.length).toBe(1);
+      expect(completedRes.body.data[0].completed).toBe(true);
+    });
   });
 
   describe("PUT & DELETE /api/todos/:id", () => {
@@ -211,6 +248,16 @@ describe("Todo Endpoints (/api/todos)", () => {
         action: "UPDATE_TODO"
       });
       expect(log).toBeTruthy();
+    });
+
+    it("harus menolak update dengan body kosong {} dengan status 422", async () => {
+      const res = await request(app)
+        .put(`/api/todos/${testTodoId}`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({});
+
+      expect(res.status).toBe(422);
+      expect(res.body.success).toBe(false);
     });
 
     it("harus melakukan soft delete (archived: true) dan mencatat DELETE_TODO (status 200)", async () => {

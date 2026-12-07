@@ -28,7 +28,7 @@ const generateRefreshToken = (user) => {
   );
 };
 
-const register = async ({ name, email, password, role }) => {
+const register = async ({ name, email, password }) => {
   const existingUser = await User.findOne({ email });
   if (existingUser) {
     throw new AppError("Alamat email tersebut sudah terdaftar di sistem", 409);
@@ -38,7 +38,7 @@ const register = async ({ name, email, password, role }) => {
     name,
     email,
     password,
-    role: role || "user"
+    role: "user"
   });
 
   const accessToken = generateAccessToken(user);

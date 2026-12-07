@@ -64,6 +64,18 @@ const getCategoryById = async ({ id, user }) => {
 };
 
 const updateCategory = async ({ id, updateData, user }) => {
+  const updates = {};
+  const allowedFields = ["name", "description", "color"];
+  for (const field of allowedFields) {
+    if (updateData[field] !== undefined) {
+      updates[field] = updateData[field];
+    }
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new AppError("Minimal satu field harus diubah", 422);
+  }
+
   const filter = { _id: id, archived: false };
   if (user.role !== "admin") {
     filter.owner = user._id;
@@ -74,9 +86,9 @@ const updateCategory = async ({ id, updateData, user }) => {
     throw new AppError("Kategori tidak ditemukan atau Anda tidak memiliki akses untuk memperbarui", 404);
   }
 
-  if (updateData.name !== undefined) category.name = updateData.name;
-  if (updateData.description !== undefined) category.description = updateData.description;
-  if (updateData.color !== undefined) category.color = updateData.color;
+  if (updates.name !== undefined) category.name = updates.name;
+  if (updates.description !== undefined) category.description = updates.description;
+  if (updates.color !== undefined) category.color = updates.color;
 
   category.updated_by = user._id;
   await category.save();
@@ -86,7 +98,7 @@ const updateCategory = async ({ id, updateData, user }) => {
     categoryId: category._id,
     userId: user._id,
     details: `Memperbarui kategori: "${category.name}"`,
-    metadata: updateData
+    metadata: updates
   });
 
   return category;

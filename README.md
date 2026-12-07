@@ -144,12 +144,14 @@ Untuk mengisi database dengan akun admin, akun user biasa, 3 kategori, 9 todo re
 npm run seed
 ```
 
-### 4. Menjalankan Server Pengembangan
+### 4. Menjalankan Server Pengembangan & Akses Production
 ```bash
 npm run dev
 ```
-Akses server: `http://localhost:3000`
-Akses dokumentasi Swagger UI: `http://localhost:3000/api-docs`
+- **Local Base URL:** `http://localhost:3000`
+- **Local Swagger UI:** `http://localhost:3000/api-docs`
+- **Production Base URL (Vercel):** `https://todo-management-api.vercel.app`
+- **Production Swagger UI:** `https://todo-management-api.vercel.app/api-docs`
 
 ### 5. Menjalankan Automated Testing
 ```bash
@@ -162,9 +164,10 @@ npm test
 
 | Method | Endpoint | Akses | Deskripsi |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Publik | Registrasi pengguna baru |
+| `POST` | `/api/auth/register` | Publik | Registrasi pengguna baru (role otomatis `user`) |
 | `POST` | `/api/auth/login` | Publik | Login & memperoleh Access + Refresh Token |
 | `POST` | `/api/auth/refresh` | Publik | Menerbitkan Access Token baru via Refresh Token |
+| `GET` | `/api/auth/me` | User / Admin | Mengambil profil pengguna yang sedang login |
 | `POST` | `/api/categories` | User / Admin | Membuat kategori tugas baru |
 | `GET` | `/api/categories` | User / Admin | Mengambil semua kategori aktif |
 | `GET` | `/api/categories/:id` | Owner / Admin | Mengambil detail kategori & daftar todo di dalamnya |
